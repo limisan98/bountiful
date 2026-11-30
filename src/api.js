@@ -189,6 +189,7 @@ const real = {
   // ---- weekly checklist (who is doing / finished each item) ----
   async loadWeekly(week) { return ok(await sb.from('weekly_checks').select('*').eq('week', week)); },
   async assignWeekly(week, item, userId) { await rpc('assign_weekly_check', { p_week: week, p_item: item, p_user: userId || null }); },
+  async supervisorMarkWeekly(week, item, userId, status) { await rpc('supervisor_mark_weekly', { p_week: week, p_item: item, p_user: userId || null, p_status: status || null }); },
   async setWeekly(week, item, status) { await rpc('set_weekly_check', { p_week: week, p_item: item, p_status: status }); },
   // ---- notes on guest rooms ----
   async loadRoomNotes(from, to) { let q = sb.from('room_notes').select('*').gte('day', from).order('created_at'); if (to) q = q.lte('day', to); return ok(await q); },

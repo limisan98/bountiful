@@ -455,6 +455,13 @@ const demoApi = {
     if (i >= 0 && weeklyRows[i].status !== 'assigned') return;
     if (i >= 0) weeklyRows[i].user_id = userId; else weeklyRows.push({ week, item, status: 'assigned', user_id: userId, updated_at: new Date().toISOString() });
   },
+  async supervisorMarkWeekly(week, item, userId, status) {
+    const i = weeklyRows.findIndex((r) => r.week === week && r.item === item);
+    if (!status) { if (i >= 0) weeklyRows.splice(i, 1); return; }
+    const now = new Date().toISOString();
+    const row = { week, item, status, user_id: userId, updated_at: now, started_at: now, done_at: status === 'done' ? now : null };
+    if (i >= 0) weeklyRows[i] = { ...weeklyRows[i], ...row }; else weeklyRows.push(row);
+  },
   async setWeekly(week, item, status) {
     const i = weeklyRows.findIndex((r) => r.week === week && r.item === item);
     if (!status) { if (i >= 0) weeklyRows.splice(i, 1); return; }

@@ -378,6 +378,20 @@ export async function assignWeeklyItem(week, item, userId) {
   else if (!weekly[k] || weekly[k].status === 'assigned') weekly[k] = { week, item, status: 'assigned', user_id: userId, updated_at: new Date().toISOString() };
   set({ weekly });
 }
+// A supervisor marks an item as done / in progress FOR somebody (also a placeholder account), or clears it (status null). Shown at once.
+export async function supervisorMarkWeekly(week, item, userId, status) {
+  const k = weeklyKey(week, item), before = state.weekly[k];
+  const weekly = { ...state.weekly };
+  if (!status) delete weekly[k];
+  else { const now = new Date().toISOString(); weekly[k] = { week, item, status, user_id: userId, updated_at: now, started_at: (before && before.started_at) || now, done_at: status === 'done' ? now : null }; }
+  set({ weekly });
+  try { await api.supervisorMarkWeekly(week, item, userId, status); } catch (ex) {
+    const back = { ...state.weekly };
+    if (before) back[k] = before; else delete back[k];
+    set({ weekly: back });
+    throw ex;
+  }
+}
 // status null = clear the item
 export async function setWeeklyItem(week, item, status) {
   // show it at once, then save; if saving fails, put it back
