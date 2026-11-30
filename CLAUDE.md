@@ -177,3 +177,5 @@ Shift times (2026-11-27, `supabase/033_shifts_december_times.sql`, applied): aft
 Logbook hidden (2026-11-27): the Logbook ("Libro de registro") is no longer in the supervisor's home grid nor in the desktop sidebar (`logbook` route kept in `NAV` without `desk`, so `#/logbook` still works; the custodians' "Handover note" button still writes entries).
 
 Side menu (2026-11-27): the supervisor has a menu button (☰, top bar next to the bell, phones only) and a swipe from the left edge that open `SideMenu` (`more.js`): a drawer sliding in from the left with the same coloured links as the home grid (`SIDE_ROUTES` in `app.js`). The home grid is still there.
+
+Assign to several people (2026-11-30): in "Assign from the list" (`PlanListSheet`) tap two or more people; the picked rooms / lines are sorted (rooms by number) and cut into as many consecutive pieces as people (in the order they were tapped), with a live preview "Anna: 8 · Jonas: 9". An item still has ONE owner (`weekly_checks` has one `user_id` per item), so two people can share a list but not the same room.

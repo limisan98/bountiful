@@ -332,7 +332,7 @@ function PlanListSheet({ onClose }) {
   const ctl = useSheetControl();
   const [date, setDate] = useState(ymd(addDays(new Date(), 1)));
   const [picked, setPicked] = useState([]);
-  const [who, setWho] = useState(null);
+  const [who, setWho] = useState([]); // one or more people: the picked items are shared out between them
   const [busy, setBusy] = useState(false);
   const d = parseYmd(date), wd = isoWeekday(d), wkOf = ymd(startOfWeek(d));
   useEffect(() => { setPicked([]); ensureWeekly(wkOf).catch(() => {}); ensureMonth(date.slice(0, 7)).catch(() => {}); }, [date]);
@@ -352,12 +352,16 @@ function PlanListSheet({ onClose }) {
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const first = (p) => (p ? p.display_name.split(' ')[0] : '');
 
+  // who gets what: the picked items in order (rooms by number), cut into as many pieces as there are people, in the order the people were tapped
+  const ordered = [...picked].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const share = who.map((uid, i) => ({ uid, ids: ordered.slice(Math.floor((ordered.length * i) / who.length), Math.floor((ordered.length * (i + 1)) / who.length)) }));
   async function go(clear) {
-    if (busy || !picked.length || (!clear && !who)) return;
+    if (busy || !picked.length || (!clear && !who.length)) return;
     setBusy(true);
     try {
-      for (let i = 0; i < picked.length; i += 6) await Promise.all(picked.slice(i, i + 6).map((id) => assignWeeklyItem(wkOf, id, clear ? null : who)));
-      toast(clear ? t('weekly.planCleared', { n: picked.length }) : t('weekly.planDone', { n: picked.length, name: first(s.profiles[who]) }));
+      const jobs = clear ? picked.map((id) => [id, null]) : share.flatMap((x) => x.ids.map((id) => [id, x.uid]));
+      for (let i = 0; i < jobs.length; i += 6) await Promise.all(jobs.slice(i, i + 6).map(([id, uid]) => assignWeeklyItem(wkOf, id, uid)));
+      toast(clear ? t('weekly.planCleared', { n: picked.length }) : who.length === 1 ? t('weekly.planDone', { n: picked.length, name: first(s.profiles[who[0]]) }) : t('weekly.planDoneMany', { n: picked.length, names: who.map((u) => first(s.profiles[u])).join(', ') }));
       ctl.close();
     } catch (ex) { toast(friendlyError(ex), 'bad'); }
     setBusy(false);
@@ -396,10 +400,11 @@ function PlanListSheet({ onClose }) {
       ${lines.length || asked.length || pool.length ? html`<div class="field"><span class="field-label">${t('weekly.planWho')}</span>
         <div class="req-people">${people.map((p) => {
           const off = planned && !shiftOf(p.id, date);
-          return html`<button type="button" key=${p.id} class=${'req-person' + (who === p.id ? ' on' : '')} aria-pressed=${who === p.id} onClick=${() => setWho(p.id)}>
+          return html`<button type="button" key=${p.id} class=${'req-person' + (who.includes(p.id) ? ' on' : '')} aria-pressed=${who.includes(p.id)} onClick=${() => setWho((w) => (w.includes(p.id) ? w.filter((x) => x !== p.id) : [...w, p.id]))}>
             <${Avatar} profile=${p} size=${30} ring=${false} /><span><b>${first(p)}</b><small>${off ? t('weekly.planOff') : ''}</small></span></button>`;
-        })}</div></div>
-        <button type="button" class="btn" disabled=${busy || !picked.length || !who} onClick=${() => go(false)}><${Icon} name="check" size=${20} />${t('weekly.planGo', { n: picked.length })}</button>
+        })}</div>
+        ${who.length > 1 ? html`<p class="field-hint">${t('weekly.planSplit')} ${share.map((x) => first(s.profiles[x.uid]) + ': ' + x.ids.length).join(' · ')}</p>` : null}</div>
+        <button type="button" class="btn" disabled=${busy || !picked.length || !who.length} onClick=${() => go(false)}><${Icon} name="check" size=${20} />${t('weekly.planGo', { n: picked.length })}</button>
         <button type="button" class="btn soft" disabled=${busy || !picked.length} onClick=${() => go(true)}><${Icon} name="x" size=${20} />${t('weekly.planClear')}</button>` : null}
     </div>
   <//>`;
